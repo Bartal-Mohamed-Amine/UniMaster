@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz System - UniMaster</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Animation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --royal-blue: #2D4CC8;
+            --midnight-navy: #0F1A30;
+            --gold-accent: #F5C257;
+            --soft-turquoise: #42C3C3;
+            --snow-white: #F7F9FC;
+            --cool-gray: #CBD5E1;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--snow-white) 0%, #EEF2FF 100%);
+            min-height: 100vh;
+        }
+        
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--royal-blue), var(--gold-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(45, 76, 200, 0.15);
+        }
+        
+        .animate-on-scroll {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        .nav-link.active {
+            color: var(--gold-accent);
+            border-bottom: 2px solid var(--gold-accent);
+        }
+        
+        .quiz-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(45, 76, 200, 0.1);
+        }
+        
+        .quiz-option {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .quiz-option:hover {
+            background: rgba(45, 76, 200, 0.05);
+            transform: translateX(4px);
+        }
+        
+        .quiz-option.selected {
+            background: rgba(45, 76, 200, 0.1);
+            border-color: var(--royal-blue);
+        }
+        
+        .quiz-option.correct {
+            background: rgba(34, 197, 94, 0.1);
+            border-color: #22c55e;
+        }
+        
+        .quiz-option.incorrect {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: #ef4444;
+        }
+        
+        .progress-circle {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-circle-bg {
+            fill: none;
+            stroke: #e5e7eb;
+            stroke-width: 8;
+        }
+        
+        .progress-circle-fill {
+            fill: none;
+            stroke: var(--royal-blue);
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        
+        .timer-circle {
+            transform: rotate(-90deg);
+        }
+        
+        .timer-circle-bg {
+            fill: none;
+            stroke: #e5e7eb;
+            stroke-width: 6;
+        }
+        
+        .timer-circle-fill {
+            fill: none;
+            stroke: var(--gold-accent);
+            stroke-width: 6;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear;
+        }
+        
+        .celebration-animation {
+            animation: celebrate 1s ease-in-out;
+        }
+        
+        @keyframes celebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .shake-animation {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        .floating-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .quiz-subject-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .start-quiz {
+            background: linear-gradient(135deg, var(--royal-blue), var(--soft-turquoise));
+            transition: all 0.3s ease;
+        }
+        
+        .start-quiz:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(45, 76, 200, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="bg-white/90 backdrop-blur-md shadow-lg fixed w-full top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold gradient-text font-display">UniMaster</h1>
+                    </div>
+                </div>
+                
+                <!-- Desktop Navigation -->
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-8">
+                        <a href="index.html" class="nav-link text-gray-800 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Dashboard</a>
+                        <a href="courses.html" class="nav-link text-gray-800 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Courses</a>
+                        <a href="quiz.html" class="nav-link active text-gray-800 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Quiz</a>
+                        <a href="profile.html" class="nav-link text-gray-800 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors">Profile</a>
+                    </div>
+                </div>
+                
+                <!-- Mobile menu button -->
+                <div class="md:hidden">
+                    <button id="mobile-menu-toggle" class="text-gray-800 hover:text-blue-600 p-2">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Navigation -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <a href="index.html" class="block px-3 py-2 text-base font-medium text-gray-800 hover:text-blue-600 hover:bg-gray-50 rounded-md">Dashboard</a>
+                <a href="courses.html" class="block px-3 py-2 text-base font-medium text-gray-800 hover:text-blue-600 hover:bg-gray-50 rounded-md">Courses</a>
+                <a href="quiz.html" class="block px-3 py-2 text-base font-medium text-blue-600 bg-blue-50 rounded-md">Quiz</a>
+                <a href="profile.html" class="block px-3 py-2 text-base font-medium text-gray-800 hover:text-blue-600 hover:bg-gray-50 rounded-md">Profile</a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Header Section -->
+    <section class="pt-20 pb-8 bg-gradient-to-r from-purple-600 to-blue-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-white mb-4 font-display">Smart Quiz System</h1>
+                <p class="text-xl text-purple-100 mb-8 max-w-3xl mx-auto">
+                    Test your knowledge with AI-powered quizzes, get instant feedback, and track your academic progress.
+                </p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Quiz Selection -->
+    <section id="quiz-selection" class="py-16 -mt-4 relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4 font-display">Choose Your Subject</h2>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+                    Select a subject to start your quiz. Each quiz is designed to challenge your understanding and provide detailed explanations.
+                </p>
+            </div>
+            
+            <div id="quiz-subjects" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Quiz subject cards will be populated by JavaScript -->
+            </div>
+        </div>
+    </section>
+    
+    <!-- Quiz Interface -->
+    <section id="quiz-interface" class="py-16 hidden">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="quiz-container rounded-xl shadow-lg p-8">
+                <!-- Quiz Header -->
+                <div class="flex justify-between items-center mb-8">
+                    <div>
+                        <h2 id="quiz-subject-title" class="text-2xl font-bold text-gray-800"></h2>
+                        <p id="quiz-progress-text" class="text-gray-600 mt-1">Question 1 of 10</p>
+                    </div>
+                    
+                    <!-- Timer -->
+                    <div class="flex items-center space-x-4">
+                        <div class="text-center">
+                            <svg class="timer-circle w-16 h-16">
+                                <circle class="timer-circle-bg" cx="32" cy="32" r="28"></circle>
+                                <circle id="timer-circle-fill" class="timer-circle-fill" cx="32" cy="32" r="28" 
+                                        stroke-dasharray="175.929" stroke-dashoffset="0"></circle>
+                            </svg>
+                            <div class="text-sm font-medium text-gray-600 mt-1">
+                                <span id="timer-display">5:00</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Progress Circle -->
+                        <div class="text-center">
+                            <svg class="progress-circle w-16 h-16">
+                                <circle class="progress-circle-bg" cx="32" cy="32" r="28"></circle>
+                                <circle id="progress-circle-fill" class="progress-circle-fill" cx="32" cy="32" r="28" 
+                                        stroke-dasharray="175.929" stroke-dashoffset="175.929"></circle>
+                            </svg>
+                            <div class="text-sm font-medium text-gray-600 mt-1">
+                                <span id="progress-percentage">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Question Section -->
+                <div class="mb-8">
+                    <h3 id="quiz-question" class="text-xl font-semibold text-gray-800 mb-6">
+                        <!-- Question will be populated by JavaScript -->
+                    </h3>
+                    
+                    <div id="quiz-options" class="space-y-3">
+                        <!-- Options will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Quiz Actions -->
+                <div class="flex justify-between items-center">
+                    <button id="prev-question" class="px-6 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        Previous
+                    </button>
+                    
+                    <div class="flex space-x-4">
+                        <button id="skip-question" class="px-6 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">
+                            Skip Question
+                        </button>
+                        <button id="next-question" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            Next Question
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Explanation Panel (Hidden by default) -->
+                <div id="explanation-panel" class="mt-6 p-4 bg-blue-50 rounded-lg hidden">
+                    <h4 class="font-semibold text-blue-800 mb-2">Explanation</h4>
+                    <p id="explanation-text" class="text-blue-700"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Quiz Results -->
+    <section id="quiz-results" class="py-16 hidden">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="quiz-container rounded-xl shadow-lg p-8 text-center">
+                <div class="mb-8">
+                    <div class="w-24 h-24 mx-auto mb-6 bg-gradient-to-r from-green-400 to-blue-500 rounded-full flex items-center justify-center">
+                        <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    
+                    <h2 class="text-3xl font-bold text-gray-800 mb-4 font-display">Quiz Complete!</h2>
+                    <p class="text-lg text-gray-600 mb-6">Great job! You've completed the quiz.</p>
+                </div>
+                
+                <!-- Results Summary -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-6">
+                        <div class="text-3xl font-bold text-blue-600 mb-2" id="final-score">0%</div>
+                        <div class="text-gray-600 font-medium">Final Score</div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-6">
+                        <div class="text-3xl font-bold text-green-600 mb-2" id="correct-answers">0</div>
+                        <div class="text-gray-600 font-medium">Correct Answers</div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-6">
+                        <div class="text-3xl font-bold text-purple-600 mb-2" id="time-taken">0:00</div>
+                        <div class="text-gray-600 font-medium">Time Taken</div>
+                    </div>
+                </div>
+                
+                <!-- Performance Analysis -->
+                <div class="bg-gray-50 rounded-lg p-6 mb-8">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Performance Analysis</h3>
+                    <div id="performance-chart" class="h-64"></div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button id="retake-quiz" class="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                        Retake Quiz
+                    </button>
+                    <button id="review-answers" class="px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium">
+                        Review Answers
+                    </button>
+                    <button id="try-another-quiz" class="px-8 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium">
+                        Try Another Subject
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Quiz History -->
+    <section class="py-16 bg-white/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-800 mb-4 font-display">Your Quiz History</h2>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+                    Track your progress over time and see how you're improving in different subjects.
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="bg-white rounded-xl shadow-lg p-6 animate-on-scroll">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Computer Science</h3>
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Quizzes Taken</span>
+                            <span class="font-medium">12</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Average Score</span>
+                            <span class="font-medium text-blue-600">87%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Best Score</span>
+                            <span class="font-medium text-green-600">100%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg p-6 animate-on-scroll">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Mathematics</h3>
+                        <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zM21 5a2 2 0 00-2-2h-4a2 2 0 00-2 2v12a4 4 0 004 4h4a2 2 0 002-2V5z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Quizzes Taken</span>
+                            <span class="font-medium">8</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Average Score</span>
+                            <span class="font-medium text-blue-600">82%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Best Score</span>
+                            <span class="font-medium text-green-600">95%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg p-6 animate-on-scroll">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Physics</h3>
+                        <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Quizzes Taken</span>
+                            <span class="font-medium">6</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Average Score</span>
+                            <span class="font-medium text-blue-600">91%</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Best Score</span>
+                            <span class="font-medium text-green-600">98%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h3 class="text-2xl font-bold gradient-text font-display mb-4">UniMaster</h3>
+                <p class="text-gray-400 mb-8 max-w-2xl mx-auto">
+                    Empowering students and educators with cutting-edge technology for enhanced learning experiences.
+                </p>
+                <div class="border-t border-gray-800 pt-8">
+                    <p class="text-gray-500 text-sm">
+                        © 2024 UniMaster. Built with passion for education and innovation.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Main JavaScript -->
+    <script src="main.js"></script>
+    
+    <!-- Quiz-specific JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Quiz navigation
+            const quizSelection = document.getElementById('quiz-selection');
+            const quizInterface = document.getElementById('quiz-interface');
+            const quizResults = document.getElementById('quiz-results');
+            
+            // Action buttons
+            const retakeQuizBtn = document.getElementById('retake-quiz');
+            const reviewAnswersBtn = document.getElementById('review-answers');
+            const tryAnotherQuizBtn = document.getElementById('try-another-quiz');
+            const prevQuestionBtn = document.getElementById('prev-question');
+            const nextQuestionBtn = document.getElementById('next-question');
+            const skipQuestionBtn = document.getElementById('skip-question');
+            
+            // Event listeners for navigation
+            retakeQuizBtn.addEventListener('click', resetToSelection);
+            reviewAnswersBtn.addEventListener('click', showAnswerReview);
+            tryAnotherQuizBtn.addEventListener('click', resetToSelection);
+            prevQuestionBtn.addEventListener('click', previousQuestion);
+            nextQuestionBtn.addEventListener('click', nextQuestion);
+            skipQuestionBtn.addEventListener('click', skipQuestion);
+            
+            function resetToSelection() {
+                quizResults.classList.add('hidden');
+                quizInterface.classList.add('hidden');
+                quizSelection.classList.remove('hidden');
+                
+                // Reset quiz state
+                if (window.uniMasterApp && window.uniMasterApp.currentQuiz) {
+                    window.uniMasterApp.currentQuiz = null;
+                }
+            }
+            
+            function showAnswerReview() {
+                // This would show a detailed review of answers
+                showNotification('Answer review feature coming soon!', 'info');
+            }
+            
+            function previousQuestion() {
+                if (window.uniMasterApp && window.uniMasterApp.currentQuiz) {
+                    const quiz = window.uniMasterApp.currentQuiz;
+                    if (quiz.currentQuestion > 0) {
+                        quiz.currentQuestion--;
+                        window.uniMasterApp.displayQuestion();
+                    }
+                }
+            }
+            
+            function nextQuestion() {
+                if (window.uniMasterApp && window.uniMasterApp.currentQuiz) {
+                    const quiz = window.uniMasterApp.currentQuiz;
+                    if (quiz.selectedAnswer !== null && quiz.selectedAnswer !== undefined) {
+                        window.uniMasterApp.nextQuestion();
+                    }
+                }
+            }
+            
+            function skipQuestion() {
+                if (window.uniMasterApp && window.uniMasterApp.currentQuiz) {
+                    window.uniMasterApp.currentQuiz.selectedAnswer = null;
+                    window.uniMasterApp.nextQuestion();
+                }
+            }
+            
+            // Enhanced quiz start function
+            window.startQuizEnhanced = function(subject) {
+                quizSelection.classList.add('hidden');
+                quizInterface.classList.remove('hidden');
+                quizResults.classList.add('hidden');
+                
+                // Update subject title
+                document.getElementById('quiz-subject-title').textContent = subject.charAt(0).toUpperCase() + subject.slice(1) + ' Quiz';
+                
+                // Start the quiz
+                if (window.uniMasterApp) {
+                    window.uniMasterApp.startQuiz(subject);
+                }
+            };
+            
+            // Enhanced quiz finish function
+            window.finishQuizEnhanced = function(results) {
+                quizInterface.classList.add('hidden');
+                quizResults.classList.remove('hidden');
+                
+                // Update results
+                document.getElementById('final-score').textContent = results.percentage + '%';
+                document.getElementById('correct-answers').textContent = results.correct + '/' + results.total;
+                document.getElementById('time-taken').textContent = results.timeTaken;
+                
+                // Create performance chart
+                createPerformanceChart(results);
+                
+                // Add celebration animation
+                const resultsContainer = quizResults.querySelector('.quiz-container');
+                if (typeof anime !== 'undefined') {
+                    anime({
+                        targets: resultsContainer,
+                        scale: [0.8, 1],
+                        opacity: [0, 1],
+                        duration: 500,
+                        easing: 'easeOutQuart'
+                    });
+                }
+            };
+            
+            function createPerformanceChart(results) {
+                const chartContainer = document.getElementById('performance-chart');
+                if (!chartContainer || typeof echarts === 'undefined') return;
+                
+                const chart = echarts.init(chartContainer);
+                const option = {
+                    title: {
+                        text: 'Question Performance',
+                        textStyle: { color: '#2D4CC8', fontSize: 16 }
+                    },
+                    tooltip: { trigger: 'axis' },
+                    xAxis: {
+                        type: 'category',
+                        data: Array.from({length: results.total}, (_, i) => `Q${i + 1}`)
+                    },
+                    yAxis: { 
+                        type: 'value', 
+                        min: 0, 
+                        max: 1,
+                        axisLabel: { formatter: '{value}' }
+                    },
+                    series: [{
+                        data: results.questionResults,
+                        type: 'bar',
+                        itemStyle: {
+                            color: function(params) {
+                                return params.data === 1 ? '#22c55e' : '#ef4444';
+                            }
+                        }
+                    }]
+                };
+                
+                chart.setOption(option);
+            }
+        });
+    </script>
+</body>
+</html>
