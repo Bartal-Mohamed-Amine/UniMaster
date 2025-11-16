@@ -2,7 +2,7 @@
 
 A next-generation **university management platform** connecting **students**, **teachers**, and **administration** in a single ecosystem.
 
-
+https://bartal-mohamed-amine.github.io/UniMaster/
 ---
 
 ## 1. 30,000 ft View
