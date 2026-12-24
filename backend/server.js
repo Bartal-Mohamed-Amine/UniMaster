@@ -80,7 +80,7 @@ app.use(compression());
 // Logging middleware
 if (process.env.NODE_ENV === 'development') {
     app.use(morgan('dev'));
-} else {
+} else if (process.env.NODE_ENV !== 'test') {
     app.use(morgan('combined'));
 }
 
@@ -89,8 +89,7 @@ app.get('/api/health', (req, res) => {
     res.status(200).json({
         status: 'OK',
         message: 'UniMaster API is running',
-        timestamp: new Date().toISOString(),
-        environment: process.env.NODE_ENV
+        timestamp: new Date().toISOString()
     });
 });
 
