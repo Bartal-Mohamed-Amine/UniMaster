@@ -175,6 +175,60 @@ describe('quizzes', () => {
     });
 });
 
+describe('time limits and assignments', () => {
+    test('answers sent after the time limit are not counted', async () => {
+        const body = {
+            course_id: course.id, title: 'Sprint', total_questions: 1, total_marks: 1,
+            quiz_type: 'timed', time_limit: 1, is_published: true
+        };
+        const timed = (await api('post', '/quizzes', teacher.token).send(body)).body.quiz;
+        const q = (await api('post', `/quizzes/${timed.id}/questions`, teacher.token).send({
+            question_type: 'true_false', question_text: 'SQL is declarative', correct_answer: 'True'
+        })).body.question;
+        const { attempt_id } = (await api('post', `/quizzes/${timed.id}/start`, student.token)).body;
+        await db('quiz_attempts').where({ id: attempt_id }).update({ start_time: new Date(Date.now() - 120000) });
+
+        const res = await api('post', `/quizzes/attempts/${attempt_id}/submit`, student.token)
+            .send({ answers: { [q.id]: 'True' } });
+        expect(res.body.late).toBe(true);
+        expect(res.body.results.score).toBe(0);
+    });
+
+    test('drafts are hidden from students', async () => {
+        await api('post', '/quizzes', teacher.token).send({
+            course_id: course.id, title: 'Draft', total_questions: 1, total_marks: 1, quiz_type: 'practice'
+        });
+        const titles = async (token) =>
+            (await api('get', `/courses/${course.id}`, token)).body.course.quizzes.map((q) => q.title);
+        expect(await titles(teacher.token)).toContain('Draft');
+        expect(await titles(student.token)).not.toContain('Draft');
+    });
+
+    test('work is handed in, revised, graded, then locked', async () => {
+        const create = (due) => api('post', `/courses/${course.id}/assignments`, teacher.token)
+            .send({ title: 'Design a schema', total_marks: 20, due_date: due });
+        const open = (await create('2050-01-01T00:00:00.000Z')).body.assignment;
+        const closed = (await create('2020-01-01T00:00:00.000Z')).body.assignment;
+        const url = `/courses/${course.id}/assignments/${open.id}/submissions`;
+
+        const first = await api('post', url, student.token).send({ content: 'v1' });
+        expect(first.status).toBe(201);
+        expect((await api('post', url, student.token).send({ content: 'v2' })).status).toBe(200);
+        expect((await api('post', url, outsider.token).send({ content: 'x' })).status).toBe(403);
+        expect((await api('post', url.replace(open.id, closed.id), student.token).send({ content: 'late' })).status).toBe(403);
+
+        const list = await api('get', url, teacher.token);
+        expect(list.body.submissions.map((s) => s.content)).toEqual(['v2']);
+
+        const grade = (value, token) => api('put', `${url}/${first.body.submission.id}/grade`, token).send({ grade: value });
+        expect((await grade(18, student.token)).status).toBe(403);
+        expect((await grade(18, rival.token)).status).toBe(403);
+        expect((await grade(21, teacher.token)).status).toBe(400);
+        expect((await grade(18, teacher.token)).body.submission.grade).toBe(18);
+        expect((await api('post', url, student.token).send({ content: 'v3' })).status).toBe(409);
+    });
+});
+
 describe('notifications, admin and AI', () => {
     test('a user can only mark their own notifications as read', async () => {
         const note = await Notification.query().insert({ user_id: student.id, title: 'Quiz graded' });
