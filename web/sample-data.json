@@ -1,0 +1,83 @@
+{
+  "teacher": { "first_name": "Sarah", "last_name": "Johnson" },
+  "student": { "first_name": "John", "last_name": "Smith", "major": "Computer Science", "year_level": 3, "study_streak": 5 },
+  "courses": [
+    {
+      "course_code": "CS101", "title": "Introduction to Computer Science", "credits": 3, "department": "Computer Science", "difficulty_level": "beginner", "joined": true,
+      "description": "Fundamental concepts of programming and computer science",
+      "materials": [
+        { "title": "Big O in one page", "text": "O(1): the time never changes.\nO(log n): the work halves at each step, like binary search.\nO(n): one look at every element.\nO(n log n): good sorting algorithms.\nO(n^2): every element against every other one.\n" },
+        { "title": "Stacks and queues", "text": "Stack: last in, first out. Undo history, function calls.\nQueue: first in, first out. Print jobs, network packets.\n" }
+      ],
+      "quizzes": [
+        { "title": "Core ideas of computing", "time_limit": 5, "quiz_type": "practice",
+          "questions": [
+            ["What is the time complexity of binary search?", ["O(n)", "O(log n)", "O(n²)", "O(1)"], 1, "Binary search halves the search space with each comparison, so it needs about log n steps."],
+            ["Which data structure uses LIFO (Last In, First Out)?", ["Queue", "Stack", "Tree", "Graph"], 1, "In a stack, the last element added is the first one removed."],
+            ["What does HTTP stand for?", ["HyperText Transfer Protocol", "High Tech Transfer Protocol", "Home Tool Transfer Protocol", "Hyperlink Text Transfer Protocol"], 0, "HTTP is the HyperText Transfer Protocol, the foundation of data exchange on the web."],
+            ["What is the safest way to store a password?", ["Plain text", "Base64", "A slow, salted hash", "Reversed text"], 2, "A slow, salted hash cannot be reversed, and makes guessing expensive."]
+          ],
+          "taken": [{ "days_ago": 12, "right": 3, "seconds": 142 }, { "days_ago": 4, "right": 4, "seconds": 96 }] }
+      ],
+      "assignments": [
+        { "title": "Variables Assignment", "description": "Write a program that swaps two variables without a third one, and explain why it works.", "total_marks": 20, "due_in": -9, "work": { "days_ago": 11, "content": "a = a + b, b = a - b, a = a - b. The sum keeps both values until each one is recovered.", "grade": 15, "feedback": "Clear explanation. Mention overflow next time." } },
+        { "title": "CS Programming Assignment", "description": "Implement a stack with push, pop and peek, then use it to check balanced brackets.", "total_marks": 20, "due_in": 5 }
+      ]
+    },
+    {
+      "course_code": "MATH202", "title": "Calculus II", "credits": 4, "department": "Mathematics", "difficulty_level": "intermediate", "joined": true,
+      "description": "Advanced calculus concepts including integration techniques",
+      "materials": [{ "title": "Integration techniques", "text": "Substitution: undo the chain rule.\nBy parts: undo the product rule.\nPartial fractions: split a quotient into simple pieces.\n" }],
+      "quizzes": [
+        { "title": "Derivatives and integrals", "time_limit": 5, "quiz_type": "practice",
+          "questions": [
+            ["What is the derivative of x²?", ["x", "2x", "x²", "2"], 1, "By the power rule, the derivative of x² is 2x."],
+            ["What is the value of π to two decimal places?", ["3.14", "3.41", "3.12", "3.16"], 0, "π is approximately 3.14159, so 3.14 to two decimal places."],
+            ["What is the integral of 1/x?", ["ln|x| + C", "1/x² + C", "x + C", "e^x + C"], 0, "The derivative of ln|x| is 1/x, so the integral of 1/x is ln|x| + C."]
+          ],
+          "taken": [{ "days_ago": 8, "right": 2, "seconds": 171 }, { "days_ago": 2, "right": 3, "seconds": 120 }] }
+      ],
+      "assignments": [{ "title": "Math Problem Set", "description": "Six integrals: two by substitution, two by parts, two with partial fractions.", "total_marks": 30, "due_in": 7 }]
+    },
+    {
+      "course_code": "PHY110", "title": "Physics: Mechanics", "credits": 4, "department": "Physics", "difficulty_level": "beginner", "joined": true,
+      "description": "Classical mechanics and thermodynamics",
+      "materials": [{ "title": "Newton's laws of motion", "text": "1. Motion only changes when a net force acts.\n2. F = ma.\n3. Forces come in equal and opposite pairs.\n" }],
+      "quizzes": [
+        { "title": "Laws of motion", "time_limit": 4, "quiz_type": "practice",
+          "questions": [
+            ["What does Newton's first law say?", ["F = ma", "Every action has an equal and opposite reaction", "An object at rest stays at rest unless a net force acts on it", "Energy cannot be created or destroyed"], 2, "Without a net external force, an object at rest stays at rest and a moving one keeps moving."],
+            ["What is the speed of light in vacuum?", ["299,792,458 m/s", "300,000,000 m/s", "299,000,000 m/s", "301,000,000 m/s"], 0, "It is exactly 299,792,458 metres per second, by definition of the metre."]
+          ],
+          "taken": [{ "days_ago": 1, "right": 2, "seconds": 64 }] }
+      ],
+      "assignments": [
+        { "title": "Lab Report 1", "description": "Measure g with a pendulum. Report your uncertainty.", "total_marks": 20, "due_in": -3, "work": { "days_ago": 4, "content": "g = 9.77 ± 0.08 m/s², from 20 periods of a 1.00 m pendulum.", "grade": 17, "feedback": "Good treatment of the uncertainty. Show the raw timings." } },
+        { "title": "Physics Lab Report", "description": "Use the air track to check that momentum is conserved in a collision.", "total_marks": 20, "due_in": 2 }
+      ]
+    },
+    {
+      "course_code": "LIT105", "title": "World Literature", "credits": 3, "department": "Literature", "difficulty_level": "beginner", "joined": false,
+      "description": "Exploration of global literary traditions", "materials": [],
+      "quizzes": [{ "title": "Authors and works", "time_limit": 4, "quiz_type": "practice", "questions": [
+        ["Who wrote Don Quixote?", ["Miguel de Cervantes", "Lope de Vega", "Dante Alighieri", "Victor Hugo"], 0, "Cervantes published the two parts in 1605 and 1615."],
+        ["Which work is attributed to Homer?", ["The Aeneid", "The Odyssey", "Antigone", "The Republic"], 1, "The Aeneid is by Virgil, Antigone by Sophocles and The Republic by Plato."]
+      ] }],
+      "assignments": [{ "title": "Close reading", "description": "Choose one page and explain what the narrator hides from us.", "total_marks": 20, "due_in": 12 }]
+    },
+    {
+      "course_code": "AI310", "title": "Machine Learning Fundamentals", "credits": 3, "department": "Computer Science", "difficulty_level": "advanced", "joined": false,
+      "description": "Introduction to machine learning algorithms and applications", "materials": [],
+      "quizzes": [{ "title": "Reading a model honestly", "time_limit": 5, "quiz_type": "graded", "questions": [
+        ["Accuracy is misleading when classes are…", ["balanced", "imbalanced", "numeric", "encoded"], 1, "With 99% of one class, always predicting it already scores 99%."],
+        ["Scaling the whole dataset before splitting it causes…", ["data leakage", "underfitting", "faster training", "nothing"], 0, "The scaler has seen the test set, so the score is too optimistic."],
+        ["Which score combines precision and recall?", ["R squared", "RMSE", "F1", "AIC"], 2, "F1 is the harmonic mean of precision and recall."]
+      ] }],
+      "assignments": [{ "title": "Beat the baseline", "description": "Train a classifier, and report how much better it is than the most frequent class.", "total_marks": 40, "due_in": 21 }]
+    },
+    {
+      "course_code": "CHEM220", "title": "Organic Chemistry", "credits": 4, "department": "Chemistry", "difficulty_level": "intermediate", "joined": false,
+      "description": "Structure and reactions of organic compounds", "materials": [], "quizzes": [], "assignments": []
+    }
+  ]
+}
