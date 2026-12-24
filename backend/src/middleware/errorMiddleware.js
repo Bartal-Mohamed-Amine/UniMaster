@@ -1,4 +1,12 @@
 const winston = require('winston');
+const { ValidationError } = require('objection');
+
+const PG_ERRORS = {
+    '23505': { status: 409, message: 'This record already exists' },
+    '23503': { status: 400, message: 'A referenced record does not exist' },
+    '23502': { status: 400, message: 'A required field is missing' },
+    '22P02': { status: 400, message: 'Invalid identifier format' }
+};
 
 // Configure Winston logger
 const logger = winston.createLogger({
@@ -16,7 +24,7 @@ const logger = winston.createLogger({
 });
 
 // Add console transport in development
-if (process.env.NODE_ENV !== 'production') {
+if (!['production', 'test'].includes(process.env.NODE_ENV)) {
     logger.add(new winston.transports.Console({
         format: winston.format.combine(
             winston.format.colorize(),
@@ -38,22 +46,20 @@ const errorHandler = (err, req, res, next) => {
         userId: req.user?.id
     });
 
-    // Mongoose validation error
-    if (err.name === 'ValidationError') {
-        const errors = Object.values(err.errors).map(e => e.message);
+    // Objection model validation
+    if (err instanceof ValidationError) {
         return res.status(400).json({
             error: 'Validation Error',
-            message: 'Invalid input data',
-            details: errors
+            message: err.message,
+            details: err.data
         });
     }
 
-    // Mongoose duplicate key error
-    if (err.code === 11000) {
-        const field = Object.keys(err.keyValue)[0];
-        return res.status(400).json({
-            error: 'Duplicate Entry',
-            message: `${field} already exists`
+    // PostgreSQL constraint and format errors
+    if (PG_ERRORS[err.code]) {
+        return res.status(PG_ERRORS[err.code].status).json({
+            error: 'Database Constraint',
+            message: PG_ERRORS[err.code].message
         });
     }
 
@@ -103,8 +109,8 @@ const errorHandler = (err, req, res, next) => {
 
     // Don't leak error details in production
     const errorResponse = {
-        error: 'Internal Server Error',
-        message: process.env.NODE_ENV === 'production' ? 'Something went wrong' : message
+        error: statusCode < 500 ? 'Request Error' : 'Internal Server Error',
+        message: statusCode >= 500 && process.env.NODE_ENV === 'production' ? 'Something went wrong' : message
     };
 
     // Add stack trace in development
@@ -128,51 +134,9 @@ const asyncHandler = (fn) => (req, res, next) => {
     Promise.resolve(fn(req, res, next)).catch(next);
 };
 
-// Validation error handler
-const handleValidationError = (errors) => {
-    const errorMessages = errors.array().map(error => ({
-        field: error.param,
-        message: error.msg,
-        value: error.value
-    }));
-
-    const error = new Error('Validation failed');
-    error.statusCode = 400;
-    error.details = errorMessages;
-    
-    return error;
-};
-
-// Database error handler
-const handleDatabaseError = (error) => {
-    if (error.code === '23505') { // PostgreSQL unique violation
-        const errorMessage = error.detail || 'Duplicate entry';
-        const newError = new Error('Duplicate entry');
-        newError.statusCode = 400;
-        newError.details = errorMessage;
-        return newError;
-    }
-
-    if (error.code === '23503') { // PostgreSQL foreign key violation
-        const newError = new Error('Foreign key constraint violated');
-        newError.statusCode = 400;
-        return newError;
-    }
-
-    if (error.code === '23502') { // PostgreSQL not null violation
-        const newError = new Error('Required field missing');
-        newError.statusCode = 400;
-        return newError;
-    }
-
-    return error;
-};
-
 module.exports = {
     errorHandler,
     notFound,
     asyncHandler,
-    handleValidationError,
-    handleDatabaseError,
     logger
 };
