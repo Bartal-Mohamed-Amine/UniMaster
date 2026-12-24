@@ -158,12 +158,13 @@ class User extends Model {
             .withGraphFetched('[enrollments.course, quizAttempts, achievements]');
 
         if (!user) return null;
+        const finished = user.quizAttempts.filter((attempt) => attempt.is_completed);
 
         return {
             totalCourses: user.enrollments?.length || 0,
             completedCourses: user.enrollments?.filter(e => e.status === 'completed').length || 0,
-            totalQuizzes: user.quizAttempts?.length || 0,
-            averageScore: user.quizAttempts?.reduce((acc, attempt) => acc + attempt.percentage, 0) / (user.quizAttempts?.length || 1) || 0,
+            totalQuizzes: finished.length,
+            averageScore: finished.reduce((sum, attempt) => sum + attempt.percentage, 0) / (finished.length || 1),
             achievements: user.achievements?.length || 0,
             studyStreak: user.study_streak || 0,
             currentGPA: user.gpa || 0,
