@@ -1,2 +1,3 @@
-.github/instructions/kluster-code-verify.instructions.md
 .kluster
+.DS_Store
+node_modules/
