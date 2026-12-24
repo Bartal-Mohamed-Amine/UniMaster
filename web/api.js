@@ -30,13 +30,14 @@ export const setToken = (token) => store.set(TOKEN, token);
 export async function call(method, path, body) {
     if (demo) return demo(method, path, body, store.get(TOKEN));
 
+    const file = body instanceof FormData;
     const res = await fetch(`api${path}`, {
         method,
         headers: {
-            ...(body && { 'Content-Type': 'application/json' }),
+            ...(body && !file && { 'Content-Type': 'application/json' }),
             ...(store.get(TOKEN) && { Authorization: `Bearer ${store.get(TOKEN)}` })
         },
-        body: body && JSON.stringify(body)
+        body: file ? body : body && JSON.stringify(body)
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
