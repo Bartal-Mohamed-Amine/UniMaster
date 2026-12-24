@@ -110,6 +110,12 @@ class User extends Model {
         };
     }
 
+    // Every JSON response goes through here, so the hash can never leak
+    $formatJson(json) {
+        const { password_hash, token_version, ...safe } = super.$formatJson(json);
+        return safe;
+    }
+
     // Virtual properties
     get fullName() {
         return `${this.first_name} ${this.last_name}`;
