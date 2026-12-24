@@ -114,6 +114,20 @@ const ownerOrAdmin = (userIdField = 'user_id') => {
     };
 };
 
+// Find the course a request is about from its URL. A course_id in the body is
+// used only when creating something, otherwise a teacher could name their own
+// course to edit someone else's quiz.
+const resolveCourseId = async (req) => {
+    if (req.params.courseId) return req.params.courseId;
+    const quizId = req.params.quizId || (req.baseUrl.endsWith('/quizzes') && req.params.id);
+    if (quizId) {
+        const { Quiz } = require('../models');
+        const quiz = await Quiz.query().findById(quizId);
+        return quiz ? quiz.course_id : null;
+    }
+    return req.params.id || req.body.course_id;
+};
+
 // Check if user is enrolled in course
 const requireCourseEnrollment = async (req, res, next) => {
     try {
@@ -124,12 +138,12 @@ const requireCourseEnrollment = async (req, res, next) => {
             });
         }
 
-        const courseId = req.params.courseId || req.body.course_id;
+        const courseId = await resolveCourseId(req);
         
         if (!courseId) {
-            return res.status(400).json({
-                error: 'Bad request',
-                message: 'Course ID is required'
+            return res.status(404).json({
+                error: 'Not found',
+                message: 'Course or quiz not found'
             });
         }
 
@@ -141,7 +155,11 @@ const requireCourseEnrollment = async (req, res, next) => {
                 status: 'active'
             });
 
-        if (!enrollment && req.user.role !== 'admin') {
+        const { Course } = require('../models');
+        const teaches = !enrollment && req.user.role === 'teacher' &&
+            await Course.query().findOne({ id: courseId, instructor_id: req.user.id });
+
+        if (!enrollment && !teaches && req.user.role !== 'admin') {
             return res.status(403).json({
                 error: 'Access denied',
                 message: 'You must be enrolled in this course'
@@ -151,10 +169,7 @@ const requireCourseEnrollment = async (req, res, next) => {
         req.enrollment = enrollment;
         next();
     } catch (error) {
-        return res.status(500).json({
-            error: 'Internal server error',
-            message: error.message
-        });
+        return next(error);
     }
 };
 
@@ -168,12 +183,12 @@ const requireCourseInstructor = async (req, res, next) => {
             });
         }
 
-        const courseId = req.params.courseId || req.body.course_id;
+        const courseId = await resolveCourseId(req);
         
         if (!courseId) {
-            return res.status(400).json({
-                error: 'Bad request',
-                message: 'Course ID is required'
+            return res.status(404).json({
+                error: 'Not found',
+                message: 'Course or quiz not found'
             });
         }
 
@@ -200,10 +215,7 @@ const requireCourseInstructor = async (req, res, next) => {
         req.course = course;
         next();
     } catch (error) {
-        return res.status(500).json({
-            error: 'Internal server error',
-            message: error.message
-        });
+        return next(error);
     }
 };
 
