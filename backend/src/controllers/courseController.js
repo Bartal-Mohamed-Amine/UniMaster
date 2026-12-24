@@ -85,7 +85,13 @@ const getCourse = asyncHandler(async (req, res) => {
         });
     }
 
-    res.json({ course });
+    // Drafts are visible to the teacher only
+    const teaches = req.user.role === 'admin' || course.instructor_id === req.user.id;
+    if (!teaches) course.quizzes = course.quizzes.filter((quiz) => quiz.is_published);
+
+    const enrollment = await Enrollment.query()
+        .findOne({ student_id: req.user.id, course_id: course.id, status: 'active' });
+    res.json({ course, teaches, enrolled: Boolean(enrollment) });
 });
 
 // Create new course
