@@ -82,12 +82,15 @@ class Question extends Model {
 
     // Validation methods
     validateAnswer(answer) {
-        if (!answer) return false;
+        if (typeof answer !== 'string' || !answer.trim()) return false;
+        const normalise = (text) => text.trim().toLowerCase();
 
         switch (this.question_type) {
             case 'multiple_choice':
             case 'true_false':
-                return answer.toLowerCase() === this.correct_answer.toLowerCase();
+            case 'fill_blank':
+            case 'matching':
+                return normalise(answer) === normalise(this.correct_answer);
             
             case 'short_answer':
                 // For short answer, check if the answer contains key terms
@@ -133,32 +136,6 @@ class Question extends Model {
             .where('quiz_id', quizId)
             .orderByRaw('RANDOM()')
             .limit(count);
-    }
-
-    // AI-generated question methods
-    static async generateFromContent(content, questionType = 'multiple_choice', count = 5) {
-        // This would integrate with AI service to generate questions
-        // For now, return mock generated questions
-        const mockQuestions = [];
-        
-        for (let i = 0; i < count; i++) {
-            mockQuestions.push({
-                question_type: questionType,
-                question_text: `Generated question ${i + 1} based on content: ${content.substring(0, 50)}...`,
-                options: {
-                    A: 'Option A',
-                    B: 'Option B', 
-                    C: 'Option C',
-                    D: 'Option D'
-                },
-                correct_answer: 'A',
-                explanation: 'This is a generated explanation for the question.',
-                marks: 1,
-                difficulty: 'medium'
-            });
-        }
-        
-        return mockQuestions;
     }
 }
 

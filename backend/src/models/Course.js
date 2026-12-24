@@ -169,11 +169,12 @@ class Course extends Model {
         if (role === 'teacher') {
             return this.query()
                 .where('instructor_id', userId)
-                .withGraphFetched('[enrollments.students, quizzes, materials]')
+                .withGraphFetched('[enrollments.student, quizzes, materials]')
                 .orderBy('created_at', 'desc');
         } else {
             // For students, get enrolled courses
             return this.query()
+                .select('courses.*')
                 .join('enrollments', 'courses.id', 'enrollments.course_id')
                 .where('enrollments.student_id', userId)
                 .where('enrollments.status', 'active')

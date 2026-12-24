@@ -76,13 +76,6 @@ class QuizAttempt extends Model {
         this.start_time = new Date().toISOString();
     }
 
-    async $beforeUpdate() {
-        if (this.is_completed && !this.end_time) {
-            this.end_time = new Date().toISOString();
-            this.total_time = this.duration;
-        }
-    }
-
     // Static methods
     static findByStudentAndQuiz(studentId, quizId) {
         return this.query()
@@ -91,7 +84,7 @@ class QuizAttempt extends Model {
             .orderBy('start_time', 'desc');
     }
 
-    static async startAttempt(studentId, quizId, ipAddress = null, userAgent = null) {
+    static async startQuizAttempt(studentId, quizId, ipAddress = null, userAgent = null) {
         return this.query().insert({
             student_id: studentId,
             quiz_id: quizId,
@@ -100,16 +93,16 @@ class QuizAttempt extends Model {
         });
     }
 
-    static async completeAttempt(attemptId, answers, score, percentage) {
-        return this.query()
-            .findById(attemptId)
-            .patch({
-                answers,
-                score,
-                percentage,
-                is_completed: true,
-                end_time: new Date().toISOString()
-            });
+    static async completeAttempt(attempt, answers, score, percentage) {
+        const end = new Date();
+        return this.query().patchAndFetchById(attempt.id, {
+            answers,
+            score,
+            percentage,
+            is_completed: true,
+            end_time: end.toISOString(),
+            total_time: Math.floor((end - new Date(attempt.start_time)) / 1000)
+        });
     }
 
     static async getUserQuizHistory(userId, limit = 10, offset = 0) {

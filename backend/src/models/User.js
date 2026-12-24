@@ -155,7 +155,7 @@ class User extends Model {
     static async getDashboardStats(userId) {
         const user = await this.query()
             .findById(userId)
-            .withGraphFetched('[enrollments.courses, quizAttempts, achievements]');
+            .withGraphFetched('[enrollments.course, quizAttempts, achievements]');
 
         if (!user) return null;
 
@@ -171,32 +171,28 @@ class User extends Model {
         };
     }
 
+    // Call before saving a new attempt: compares today with the last completed one
     static async updateStudyStreak(userId) {
-        const today = new Date().toDateString();
-        const lastStudyDate = await this.getLastStudyDate(userId);
-        
-        if (lastStudyDate !== today) {
-            const yesterday = new Date();
-            yesterday.setDate(yesterday.getDate() - 1);
-            
-            if (lastStudyDate === yesterday.toDateString()) {
-                // Continue streak
-                await this.query()
-                    .findById(userId)
-                    .patch({ study_streak: this.raw('study_streak + 1') });
-            } else {
-                // Reset streak
-                await this.query()
-                    .findById(userId)
-                    .patch({ study_streak: 1 });
-            }
-        }
+        const day = (offset) => {
+            const d = new Date();
+            d.setUTCDate(d.getUTCDate() + offset);
+            return d.toISOString().slice(0, 10);
+        };
+        const last = await this.getLastStudyDate(userId);
+        if (last === day(0)) return;
+
+        await this.query()
+            .findById(userId)
+            .patch({ study_streak: last === day(-1) ? this.raw('study_streak + 1') : 1 });
     }
 
     static async getLastStudyDate(userId) {
-        // This would typically query a study sessions table
-        // For now, return today's date as a placeholder
-        return new Date().toDateString();
+        const QuizAttempt = require('./QuizAttempt');
+        const last = await QuizAttempt.query()
+            .where({ student_id: userId, is_completed: true })
+            .orderBy('end_time', 'desc')
+            .first();
+        return last ? new Date(last.end_time).toISOString().slice(0, 10) : null;
     }
 }
 
