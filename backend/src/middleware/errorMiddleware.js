@@ -35,7 +35,6 @@ if (!['production', 'test'].includes(process.env.NODE_ENV)) {
 
 // Error handling middleware
 const errorHandler = (err, req, res, next) => {
-    // Log the error
     logger.error({
         message: err.message,
         stack: err.stack,
@@ -56,10 +55,12 @@ const errorHandler = (err, req, res, next) => {
     }
 
     // PostgreSQL constraint and format errors
-    if (PG_ERRORS[err.code]) {
-        return res.status(PG_ERRORS[err.code].status).json({
+    // (Objection wraps the driver error and keeps it in nativeError)
+    const pgError = PG_ERRORS[err.nativeError?.code || err.code];
+    if (pgError) {
+        return res.status(pgError.status).json({
             error: 'Database Constraint',
-            message: PG_ERRORS[err.code].message
+            message: pgError.message
         });
     }
 
