@@ -2,6 +2,7 @@ const { User } = require('../models');
 const { 
     generateToken, 
     generateRefreshToken, 
+    verifyRefreshToken,
     hashPassword, 
     comparePassword,
     createTokenPayload,
@@ -16,8 +17,7 @@ const registerValidation = [
     body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
     body('first_name').trim().isLength({ min: 1 }).withMessage('First name is required'),
     body('last_name').trim().isLength({ min: 1 }).withMessage('Last name is required'),
-    body('student_id').optional().trim().isLength({ min: 1 }),
-    body('role').optional().isIn(['student', 'teacher'])
+    body('student_id').optional().trim().isLength({ min: 1 })
 ];
 
 const loginValidation = [
@@ -35,7 +35,7 @@ const register = asyncHandler(async (req, res) => {
         });
     }
 
-    const { email, password, first_name, last_name, student_id, role = 'student' } = req.body;
+    const { email, password, first_name, last_name, student_id } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findByEmail(email);
@@ -67,7 +67,7 @@ const register = asyncHandler(async (req, res) => {
         first_name,
         last_name,
         student_id,
-        role
+        role: 'student' // teachers and admins are promoted by an admin
     });
 
     // Generate tokens
@@ -185,7 +185,7 @@ const refreshToken = asyncHandler(async (req, res) => {
         const decoded = verifyRefreshToken(refreshToken);
         const user = await User.query().findById(decoded.id);
 
-        if (!user || !user.is_active) {
+        if (!user || !user.is_active || user.token_version !== decoded.tokenVersion) {
             return res.status(401).json({
                 error: 'Token refresh failed',
                 message: 'Invalid refresh token'
@@ -228,7 +228,7 @@ const logout = asyncHandler(async (req, res) => {
 const getProfile = asyncHandler(async (req, res) => {
     const user = await User.query()
         .findById(req.user.id)
-        .withGraphFetched('[enrollments.courses, achievements]');
+        .withGraphFetched('[enrollments.course, achievements.achievement]');
 
     if (!user) {
         return res.status(404).json({
@@ -277,9 +277,7 @@ const updateProfile = asyncHandler(async (req, res) => {
     if (profile_picture !== undefined) updateData.profile_picture = profile_picture;
 
     const user = await User.query()
-        .findById(req.user.id)
-        .patch(updateData)
-        .returning('*');
+        .patchAndFetchById(req.user.id, updateData);
 
     if (!user) {
         return res.status(404).json({
@@ -343,7 +341,10 @@ const changePassword = asyncHandler(async (req, res) => {
     // Update password
     await User.query()
         .findById(req.user.id)
-        .patch({ password_hash: newPasswordHash });
+        .patch({
+            password_hash: newPasswordHash,
+            token_version: user.token_version + 1 // signs out other sessions
+        });
 
     res.json({
         message: 'Password changed successfully'
