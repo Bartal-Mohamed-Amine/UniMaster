@@ -194,6 +194,15 @@ describe('time limits and assignments', () => {
         expect(res.body.results.score).toBe(0);
     });
 
+    test('teachers share files, but not pages that could run on the site', async () => {
+        const send = (file) => api('post', `/courses/${course.id}/materials`, teacher.token).attach('file', Buffer.from('x'), file);
+        const ok = await send('notes.txt');
+        expect(ok.status).toBe(201);
+        require('fs').unlinkSync(require('path').join(__dirname, '..', ok.body.material.file_url));
+        const page = await send('notes.html');
+        expect([page.status, page.body.message]).toEqual([400, expect.stringMatching(/not allowed/)]);
+    });
+
     test('drafts are hidden from students', async () => {
         await api('post', '/quizzes', teacher.token).send({
             course_id: course.id, title: 'Draft', total_questions: 1, total_marks: 1, quiz_type: 'practice'
@@ -226,6 +235,26 @@ describe('time limits and assignments', () => {
         expect((await grade(21, teacher.token)).status).toBe(400);
         expect((await grade(18, teacher.token)).body.submission.grade).toBe(18);
         expect((await api('post', url, student.token).send({ content: 'v3' })).status).toBe(409);
+    });
+});
+
+describe('overview', () => {
+    test('a student sees their own courses and work, without drafts', async () => {
+        const { body } = await api('get', '/users/overview', student.token);
+        expect(body.courses.map((c) => c.id)).toEqual([course.id]);
+        expect(body.courses[0].quizzes.map((q) => q.title)).not.toContain('Draft');
+        expect(body.attempts.length).toBeGreaterThan(0);
+        expect(body.submissions.every((s) => s.student_id === student.id)).toBe(true);
+        expect(JSON.stringify(body)).not.toMatch(/password_hash|ip_address|teacher@uni/);
+        expect((await api('get', '/users/overview', outsider.token)).body.courses).toEqual([]);
+    });
+
+    test('a teacher sees the courses they teach and the work to grade', async () => {
+        const { body } = await api('get', '/users/overview', teacher.token);
+        expect(body.courses.map((c) => c.id)).toContain(course.id);
+        expect(body.students).toBe(1);
+        expect(body.submissions).toHaveLength(1);
+        expect((await api('get', '/users/overview', rival.token)).body.submissions).toEqual([]);
     });
 });
 
