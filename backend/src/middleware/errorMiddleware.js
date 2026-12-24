@@ -89,6 +89,10 @@ const errorHandler = (err, req, res, next) => {
     }
 
     // File upload error
+    if (err.code === 'FILE_TYPE') {
+        return res.status(400).json({ error: 'File Upload Error', message: err.message });
+    }
+
     if (err.code === 'LIMIT_FILE_SIZE') {
         return res.status(400).json({
             error: 'File Upload Error',

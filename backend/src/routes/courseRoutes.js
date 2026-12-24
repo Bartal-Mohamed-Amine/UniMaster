@@ -41,17 +41,14 @@ const storage = multer.diskStorage({
     }
 });
 
+// Files are served by their extension, so the extension is what counts. Nothing
+// here can run as a page on this site.
+const ALLOWED = 'jpg jpeg png gif pdf txt doc docx ppt pptx xls xlsx csv mp4 mov avi mp3 wav zip'.split(' ');
 const fileFilter = (req, file, cb) => {
-    // Allowed file types
-    const allowedTypes = /jpeg|jpg|png|gif|pdf|doc|docx|ppt|pptx|mp4|mov|avi|mp3|wav/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-
-    if (mimetype && extname) {
-        return cb(null, true);
-    } else {
-        cb(new Error('Invalid file type'));
-    }
+    if (ALLOWED.includes(path.extname(file.originalname).slice(1).toLowerCase())) return cb(null, true);
+    const error = new Error(`This file type is not allowed. Use one of: ${ALLOWED.join(', ')}`);
+    error.code = 'FILE_TYPE';
+    return cb(error);
 };
 
 const upload = multer({
