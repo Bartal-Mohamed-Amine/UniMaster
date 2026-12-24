@@ -63,6 +63,7 @@ const chat = asyncHandler(async (req, res) => {
             metadata: aiResponse.metadata
         });
     } catch (error) {
+        if (error.statusCode === 503) throw error;
         console.error('AI Chat Error:', error);
         res.status(500).json({
             error: 'AI service error',
@@ -93,6 +94,7 @@ const summarize = asyncHandler(async (req, res) => {
             key_points: summary.keyPoints
         });
     } catch (error) {
+        if (error.statusCode === 503) throw error;
         console.error('AI Summarize Error:', error);
         res.status(500).json({
             error: 'AI service error',
@@ -135,6 +137,7 @@ const generateQuiz = asyncHandler(async (req, res) => {
             }
         });
     } catch (error) {
+        if (error.statusCode === 503) throw error;
         console.error('AI Quiz Generation Error:', error);
         res.status(500).json({
             error: 'AI service error',
@@ -165,6 +168,7 @@ const explain = asyncHandler(async (req, res) => {
             difficulty_level: level
         });
     } catch (error) {
+        if (error.statusCode === 503) throw error;
         console.error('AI Explain Error:', error);
         res.status(500).json({
             error: 'AI service error',
@@ -224,6 +228,7 @@ const gradeEssay = asyncHandler(async (req, res) => {
             suggestions: grading.suggestions
         });
     } catch (error) {
+        if (error.statusCode === 503) throw error;
         console.error('AI Essay Grading Error:', error);
         res.status(500).json({
             error: 'AI service error',
@@ -253,6 +258,7 @@ const getStudyRecommendations = asyncHandler(async (req, res) => {
             resources: recommendations.resources
         });
     } catch (error) {
+        if (error.statusCode === 503) throw error;
         console.error('AI Study Recommendations Error:', error);
         res.status(500).json({
             error: 'AI service error',
