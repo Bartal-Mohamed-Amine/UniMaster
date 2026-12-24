@@ -13,7 +13,9 @@ services:
       retries: 10
 
   api:
-    build: .
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
     command: sh -c "npx knex migrate:latest && node server.js"
     environment:
       NODE_ENV: production

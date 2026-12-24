@@ -1,10 +1,12 @@
 FROM node:22-alpine
-WORKDIR /app
+WORKDIR /app/backend
 
-COPY package*.json ./
+COPY backend/package*.json ./
 RUN npm ci --omit=dev
 
-COPY . .
+COPY backend/ ./
+COPY index.html /app/
+COPY web/ /app/web/
 RUN mkdir -p uploads logs && chown -R node:node uploads logs
 USER node
 
