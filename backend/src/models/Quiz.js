@@ -134,10 +134,7 @@ class Quiz extends Model {
         }
 
         return query
-            .withGraphFetched('[course, questions]')
-            .modifyGraph('questions', builder => {
-                builder.orderBy('order_index');
-            });
+            .withGraphFetched('course');
     }
 
     static async getQuizStats(quizId) {

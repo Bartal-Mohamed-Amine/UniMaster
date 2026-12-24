@@ -1,4 +1,4 @@
-const { Quiz, Question, QuizAttempt } = require('../models');
+const { Quiz, Question, QuizAttempt, User } = require('../models');
 const { asyncHandler } = require('../middleware/errorMiddleware');
 const { body, validationResult } = require('express-validator');
 
@@ -20,6 +20,20 @@ const questionValidation = [
     body('marks').optional().isInt({ min: 1 }).withMessage('Marks must be a positive integer')
 ];
 
+// Only these fields may be set by a client. course_id is absent on purpose:
+// a quiz cannot be moved to another course after it is created.
+const pick = (body, fields) => Object.fromEntries(
+    fields.filter((field) => body[field] !== undefined).map((field) => [field, body[field]])
+);
+const QUIZ_FIELDS = [
+    'title', 'description', 'instructions', 'time_limit', 'total_questions', 'total_marks', 'passing_marks',
+    'difficulty_level', 'quiz_type', 'is_published', 'scheduled_date', 'due_date'
+];
+const QUESTION_FIELDS = [
+    'question_type', 'question_text', 'options', 'correct_answer', 'explanation', 'marks', 'difficulty', 'order_index'
+];
+const pickQuizFields = (body) => pick(body, QUIZ_FIELDS);
+
 // Get available quizzes
 const getAvailableQuizzes = asyncHandler(async (req, res) => {
     const { courseId } = req.query;
@@ -32,7 +46,7 @@ const getAvailableQuizzes = asyncHandler(async (req, res) => {
 const getQuiz = asyncHandler(async (req, res) => {
     const quiz = await Quiz.query()
         .findById(req.params.id)
-        .withGraphFetched('[course, questions, attempts]');
+        .withGraphFetched('[course, questions]');
 
     if (!quiz) {
         return res.status(404).json({
@@ -47,7 +61,7 @@ const getQuiz = asyncHandler(async (req, res) => {
     // Remove correct answers if user hasn't attempted yet
     if (!await Quiz.hasUserAttempted(quiz.id, req.user.id)) {
         quiz.questions = quiz.questions.map(q => {
-            const { correct_answer, ...questionWithoutAnswer } = q;
+            const { correct_answer, explanation, ...questionWithoutAnswer } = q.toJSON();
             return questionWithoutAnswer;
         });
     }
@@ -70,7 +84,8 @@ const createQuiz = asyncHandler(async (req, res) => {
     }
 
     const quiz = await Quiz.query().insert({
-        ...req.body,
+        ...pickQuizFields(req.body),
+        course_id: req.body.course_id,
         created_by: req.user.id
     });
 
@@ -91,9 +106,7 @@ const updateQuiz = asyncHandler(async (req, res) => {
     }
 
     const quiz = await Quiz.query()
-        .findById(req.params.id)
-        .patch(req.body)
-        .returning('*');
+        .patchAndFetchById(req.params.id, pickQuizFields(req.body));
 
     if (!quiz) {
         return res.status(404).json({
@@ -175,6 +188,13 @@ const submitQuizAnswers = asyncHandler(async (req, res) => {
     const { attemptId } = req.params;
     const { answers } = req.body;
 
+    if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+        return res.status(400).json({
+            error: 'Bad request',
+            message: 'answers must be an object of question id to answer'
+        });
+    }
+
     // Get the attempt
     const attempt = await QuizAttempt.query().findById(attemptId);
     if (!attempt || attempt.student_id !== req.user.id) {
@@ -222,16 +242,16 @@ const submitQuizAnswers = asyncHandler(async (req, res) => {
 
     const percentage = totalMarks > 0 ? (totalScore / totalMarks) * 100 : 0;
 
+    // Must run first: it looks at the previous completed attempt
+    await User.updateStudyStreak(req.user.id);
+
     // Complete the attempt
     const completedAttempt = await QuizAttempt.completeAttempt(
-        attemptId,
+        attempt,
         answers,
         totalScore,
         percentage
     );
-
-    // Update user's study streak
-    await User.updateStudyStreak(req.user.id);
 
     res.json({
         message: 'Quiz submitted successfully',
@@ -321,7 +341,7 @@ const addQuestion = asyncHandler(async (req, res) => {
     }
 
     const question = await Question.query().insert({
-        ...req.body,
+        ...pick(req.body, QUESTION_FIELDS),
         quiz_id: req.params.quizId
     });
 

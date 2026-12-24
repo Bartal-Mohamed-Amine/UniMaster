@@ -25,12 +25,12 @@ const {
 // Quiz routes
 router.get('/available', getAvailableQuizzes);
 router.get('/history', getQuizHistory);
-router.get('/:id', getQuiz);
-router.get('/:id/stats', getQuizStats);
-router.get('/:id/leaderboard', getQuizLeaderboard);
+router.get('/:id', requireCourseEnrollment, getQuiz);
+router.get('/:id/stats', requireCourseInstructor, getQuizStats);
+router.get('/:id/leaderboard', requireCourseEnrollment, getQuizLeaderboard);
 
 // Quiz management (teachers only)
-router.post('/', requireTeacher, quizValidation, createQuiz);
+router.post('/', requireTeacher, requireCourseInstructor, quizValidation, createQuiz);
 router.put('/:id', requireCourseInstructor, quizValidation, updateQuiz);
 router.delete('/:id', requireCourseInstructor, deleteQuiz);
 
