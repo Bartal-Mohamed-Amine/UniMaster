@@ -5,8 +5,10 @@ COPY backend/package*.json ./
 RUN npm ci --omit=dev
 
 COPY backend/ ./
-COPY index.html /app/
+COPY *.html /app/
 COPY web/ /app/web/
+COPY vendor/ /app/vendor/
+COPY resources/ /app/resources/
 RUN mkdir -p uploads logs && chown -R node:node uploads logs
 USER node
 

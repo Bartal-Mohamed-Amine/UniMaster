@@ -4,3 +4,4 @@
 **/.env
 backend/tests
 .git
+docs

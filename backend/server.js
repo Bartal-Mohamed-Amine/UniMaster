@@ -109,8 +109,11 @@ app.use('/uploads', express.static('uploads'));
 
 // The interface: same origin as the API, so no CORS and one thing to deploy
 const root = path.join(__dirname, '..');
-app.use('/web', express.static(path.join(root, 'web')));
+for (const folder of ['web', 'vendor', 'resources']) {
+    app.use(`/${folder}`, express.static(path.join(root, folder)));
+}
 app.get('/', (req, res) => res.sendFile(path.join(root, 'index.html')));
+app.get(/^\/(index|courses|quiz|profile|login)\.html$/, (req, res) => res.sendFile(path.join(root, `${req.params[0]}.html`)));
 
 // Unknown routes, then errors (order matters: these must stay last)
 app.use(notFound);
