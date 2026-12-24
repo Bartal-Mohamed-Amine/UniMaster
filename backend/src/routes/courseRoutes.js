@@ -17,6 +17,7 @@ const {
     getCourseStats,
     courseValidation
 } = require('../controllers/courseController');
+const { submitAssignment, getSubmissions, gradeSubmission } = require('../controllers/submissionController');
 const { 
     requireTeacher, 
     requireAdmin, 
@@ -86,5 +87,11 @@ router.post('/:courseId/materials',
 // Assignment routes
 router.get('/:courseId/assignments', requireCourseEnrollment, getCourseAssignments);
 router.post('/:courseId/assignments', requireCourseInstructor, createAssignment);
+
+// Handing in and grading work
+const submissions = '/:courseId/assignments/:assignmentId/submissions';
+router.get(submissions, requireCourseEnrollment, getSubmissions);
+router.post(submissions, requireCourseEnrollment, submitAssignment);
+router.put(`${submissions}/:submissionId/grade`, requireCourseInstructor, gradeSubmission);
 
 module.exports = router;

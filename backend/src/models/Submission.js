@@ -46,23 +46,6 @@ class Submission extends Model {
         return this.is_late;
     }
 
-    // Methods
-    async $beforeInsert() {
-        this.submitted_at = new Date().toISOString();
-        
-        // Check if submission is late
-        const assignment = await this.$relatedQuery('assignment');
-        if (assignment && new Date(this.submitted_at) > new Date(assignment.due_date)) {
-            this.is_late = true;
-        }
-    }
-
-    async $beforeUpdate() {
-        if (this.grade !== undefined && this.graded_at === undefined) {
-            this.graded_at = new Date().toISOString();
-        }
-    }
-
     // Static methods
     static async getStudentSubmissions(studentId, assignmentId = null) {
         let query = this.query()
