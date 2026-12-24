@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -32,6 +33,7 @@ app.use(helmet({
             fontSrc: ["'self'", "https://fonts.gstatic.com"],
             scriptSrc: ["'self'"],
             imgSrc: ["'self'", "data:", "https:"],
+            upgradeInsecureRequests: null, // the server itself speaks plain HTTP behind a proxy
         },
     },
 }));
@@ -39,7 +41,7 @@ app.use(helmet({
 // Rate limiting
 const limiter = rateLimit({
     windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
-    max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100,
+    max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 1000,
     message: {
         error: 'Too many requests from this IP, please try again later.'
     },
@@ -61,7 +63,8 @@ const corsOptions = {
         if (!origin || allowedOrigins.indexOf(origin) !== -1) {
             callback(null, true);
         } else {
-            callback(new Error('Not allowed by CORS'));
+            // No CORS headers: browsers block other sites, same-origin calls still work
+            callback(null, false);
         }
     },
     credentials: true,
@@ -103,6 +106,11 @@ app.use('/api/admin', authMiddleware.authenticate, authMiddleware.requireAdmin, 
 
 // Static file serving for uploads
 app.use('/uploads', express.static('uploads'));
+
+// The interface: same origin as the API, so no CORS and one thing to deploy
+const root = path.join(__dirname, '..');
+app.use('/web', express.static(path.join(root, 'web')));
+app.get('/', (req, res) => res.sendFile(path.join(root, 'index.html')));
 
 // Unknown routes, then errors (order matters: these must stay last)
 app.use(notFound);
