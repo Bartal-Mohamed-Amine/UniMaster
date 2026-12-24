@@ -1,8 +1,6 @@
 const { Course, Enrollment, CourseMaterial, Assignment } = require('../models');
 const { asyncHandler } = require('../middleware/errorMiddleware');
 const { body, validationResult } = require('express-validator');
-const path = require('path');
-const fs = require('fs');
 
 // Validation rules
 const courseValidation = [
@@ -14,6 +12,14 @@ const courseValidation = [
     body('department').optional().trim().isLength({ max: 100 }),
     body('difficulty_level').optional().isIn(['beginner', 'intermediate', 'advanced'])
 ];
+
+// Only these fields may be set by a client
+const COURSE_FIELDS = [
+    'course_code', 'title', 'description', 'credits', 'semester', 'year', 'department', 'difficulty_level'
+];
+const pickCourseFields = (body) => Object.fromEntries(
+    COURSE_FIELDS.filter((field) => body[field] !== undefined).map((field) => [field, body[field]])
+);
 
 // Get all courses
 const getCourses = asyncHandler(async (req, res) => {
@@ -39,14 +45,11 @@ const getCourses = asyncHandler(async (req, res) => {
 
     // Pagination
     const offset = (page - 1) * limit;
+    const total = await query.clone().resultSize();
     const courses = await query
         .orderBy('created_at', 'desc')
         .limit(parseInt(limit))
         .offset(offset);
-
-    const total = await Course.query()
-        .where('is_active', true)
-        .resultSize();
 
     res.json({
         courses,
@@ -73,7 +76,7 @@ const getMyCourses = asyncHandler(async (req, res) => {
 const getCourse = asyncHandler(async (req, res) => {
     const course = await Course.query()
         .findById(req.params.id)
-        .withGraphFetched('[instructor, enrollments.students, quizzes, materials, assignments]');
+        .withGraphFetched('[instructor, quizzes, materials, assignments]');
 
     if (!course) {
         return res.status(404).json({
@@ -96,7 +99,7 @@ const createCourse = asyncHandler(async (req, res) => {
     }
 
     const courseData = {
-        ...req.body,
+        ...pickCourseFields(req.body),
         instructor_id: req.user.role === 'teacher' ? req.user.id : req.body.instructor_id
     };
 
@@ -119,9 +122,7 @@ const updateCourse = asyncHandler(async (req, res) => {
     }
 
     const course = await Course.query()
-        .findById(req.params.id)
-        .patch(req.body)
-        .returning('*');
+        .patchAndFetchById(req.params.id, pickCourseFields(req.body));
 
     if (!course) {
         return res.status(404).json({
@@ -139,9 +140,7 @@ const updateCourse = asyncHandler(async (req, res) => {
 // Delete course
 const deleteCourse = asyncHandler(async (req, res) => {
     const course = await Course.query()
-        .findById(req.params.id)
-        .patch({ is_active: false })
-        .returning('*');
+        .patchAndFetchById(req.params.id, { is_active: false });
 
     if (!course) {
         return res.status(404).json({
@@ -157,7 +156,7 @@ const deleteCourse = asyncHandler(async (req, res) => {
 
 // Enroll in course
 const enrollInCourse = asyncHandler(async (req, res) => {
-    const { courseId } = req.params;
+    const courseId = req.params.id;
 
     // Check if course exists and is active
     const course = await Course.query().findById(courseId);
