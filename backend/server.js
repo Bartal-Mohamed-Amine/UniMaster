@@ -6,6 +6,8 @@ const rateLimit = require('express-rate-limit');
 const morgan = require('morgan');
 require('dotenv').config();
 
+require('./src/config/database'); // binds the models to PostgreSQL
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
