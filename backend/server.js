@@ -18,7 +18,7 @@ const aiRoutes = require('./src/routes/aiRoutes');
 const adminRoutes = require('./src/routes/adminRoutes');
 
 // Import middleware
-const errorMiddleware = require('./src/middleware/errorMiddleware');
+const { errorHandler, notFound } = require('./src/middleware/errorMiddleware');
 const authMiddleware = require('./src/middleware/authMiddleware');
 
 // Security middleware
@@ -103,34 +103,15 @@ app.use('/api/admin', authMiddleware.authenticate, authMiddleware.requireAdmin, 
 // Static file serving for uploads
 app.use('/uploads', express.static('uploads'));
 
-// Error handling middleware (must be last)
-app.use(errorMiddleware);
+// Unknown routes, then errors (order matters: these must stay last)
+app.use(notFound);
+app.use(errorHandler);
 
-// 404 handler
-app.use('*', (req, res) => {
-    res.status(404).json({
-        error: 'Route not found',
-        message: `Cannot ${req.method} ${req.originalUrl}`
+// Listen only when run directly, so tests can import the app
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`UniMaster API listening on http://localhost:${PORT}`);
     });
-});
-
-// Global error handler
-process.on('unhandledRejection', (err, promise) => {
-    console.error('Unhandled Rejection at:', promise, 'reason:', err);
-    // In production, you might want to gracefully shut down the server
-});
-
-process.on('uncaughtException', (err) => {
-    console.error('Uncaught Exception:', err);
-    // In production, you might want to gracefully shut down the server
-});
-
-// Start server
-app.listen(PORT, () => {
-    console.log(`🚀 UniMaster Backend Server running on port ${PORT}`);
-    console.log(`📊 Environment: ${process.env.NODE_ENV}`);
-    console.log(`🔗 API URL: ${process.env.API_URL || `http://localhost:${PORT}`}`);
-    console.log(`📱 Client URL: ${process.env.CLIENT_URL}`);
-});
+}
 
 module.exports = app;
