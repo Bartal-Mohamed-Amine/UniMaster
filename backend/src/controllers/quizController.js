@@ -241,6 +241,7 @@ const submitQuizAnswers = asyncHandler(async (req, res) => {
             question_id: question.id,
             user_answer: userAnswer,
             correct_answer: question.correct_answer,
+            explanation: question.explanation,
             is_correct: isCorrect,
             marks: question.marks
         });
