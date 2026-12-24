@@ -272,7 +272,7 @@ const getQuizResults = asyncHandler(async (req, res) => {
     const attempt = await QuizAttempt.query()
         .findById(attemptId)
         .where('student_id', req.user.id)
-        .withGraphFetched('[quiz.course, quiz.questions]');
+        .withGraphFetched('quiz.[course, questions]');
 
     if (!attempt) {
         return res.status(404).json({

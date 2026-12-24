@@ -117,9 +117,11 @@ class QuizAttempt extends Model {
 
     static async getQuizLeaderboard(quizId, limit = 10) {
         return this.query()
+            .select('id', 'student_id', 'score', 'percentage', 'total_time')
             .where('quiz_id', quizId)
             .where('is_completed', true)
             .withGraphFetched('student')
+            .modifyGraph('student', (builder) => builder.select('id', 'first_name', 'last_name'))
             .orderBy('percentage', 'desc')
             .orderBy('total_time', 'asc')
             .limit(limit);
