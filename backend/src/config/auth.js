@@ -1,9 +1,17 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
+// Never fall back to a built-in secret: anyone could forge tokens with it
+const requireSecret = (name) => {
+    if (!process.env[name]) {
+        throw new Error(`${name} must be set (see .env.example)`);
+    }
+    return process.env[name];
+};
+
 // JWT Configuration
-const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'your-refresh-token-secret';
+const JWT_SECRET = requireSecret('JWT_SECRET');
+const JWT_REFRESH_SECRET = requireSecret('JWT_REFRESH_SECRET');
 const JWT_EXPIRE = process.env.JWT_EXPIRE || '7d';
 const JWT_REFRESH_EXPIRE = process.env.JWT_REFRESH_EXPIRE || '30d';
 const BCRYPT_ROUNDS = parseInt(process.env.BCRYPT_ROUNDS) || 12;
@@ -95,9 +103,5 @@ module.exports = {
     comparePassword,
     generateSecureToken,
     createTokenPayload,
-    createRefreshTokenPayload,
-    JWT_SECRET,
-    JWT_REFRESH_SECRET,
-    JWT_EXPIRE,
-    JWT_REFRESH_EXPIRE
+    createRefreshTokenPayload
 };
