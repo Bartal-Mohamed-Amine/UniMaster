@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "css": "echo '@tailwind base; @tailwind components; @tailwind utilities;' | tailwindcss -i - -o web/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  }
+}
