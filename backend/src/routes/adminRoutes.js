@@ -6,7 +6,6 @@ const {
     getUser,
     updateUser,
     deleteUser,
-    getSystemLogs,
     getSystemHealth,
     bulkDeleteUsers,
     bulkCreateUsers
@@ -15,7 +14,6 @@ const {
 // System management
 router.get('/analytics', getSystemAnalytics);
 router.get('/health', getSystemHealth);
-router.get('/logs', getSystemLogs);
 
 // User management
 router.get('/users', getAllUsers);

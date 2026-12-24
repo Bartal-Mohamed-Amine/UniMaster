@@ -1,5 +1,7 @@
 const { User, Course, Quiz, QuizAttempt } = require('../models');
 const { asyncHandler } = require('../middleware/errorMiddleware');
+const { hashPassword } = require('../config/auth');
+const { testConnection } = require('../config/database');
 
 // Get system analytics
 const getSystemAnalytics = asyncHandler(async (req, res) => {
@@ -136,7 +138,7 @@ const getAllUsers = asyncHandler(async (req, res) => {
 const getUser = asyncHandler(async (req, res) => {
     const user = await User.query()
         .findById(req.params.id)
-        .withGraphFetched('[enrollments.courses, quizAttempts, achievements.achievement]');
+        .withGraphFetched('[enrollments.course, quizAttempts, achievements.achievement]');
 
     if (!user) {
         return res.status(404).json({
@@ -186,9 +188,7 @@ const updateUser = asyncHandler(async (req, res) => {
     if (is_active !== undefined) updateData.is_active = is_active;
 
     const user = await User.query()
-        .findById(req.params.id)
-        .patch(updateData)
-        .returning('*');
+        .patchAndFetchById(req.params.id, updateData);
 
     if (!user) {
         return res.status(404).json({
@@ -206,9 +206,7 @@ const updateUser = asyncHandler(async (req, res) => {
 // Delete user
 const deleteUser = asyncHandler(async (req, res) => {
     const user = await User.query()
-        .findById(req.params.id)
-        .patch({ is_active: false })
-        .returning('*');
+        .patchAndFetchById(req.params.id, { is_active: false });
 
     if (!user) {
         return res.status(404).json({
@@ -222,66 +220,22 @@ const deleteUser = asyncHandler(async (req, res) => {
     });
 });
 
-// Get system logs (placeholder - would integrate with logging service)
-const getSystemLogs = asyncHandler(async (req, res) => {
-    const { level, start_date, end_date, page = 1, limit = 50 } = req.query;
-    const offset = (page - 1) * limit;
-
-    // This would typically query a logging database or service
-    // For now, return mock data
-    const mockLogs = [
-        {
-            id: '1',
-            timestamp: new Date().toISOString(),
-            level: 'info',
-            message: 'User login successful',
-            user_id: 'user123',
-            ip_address: '192.168.1.1',
-            user_agent: 'Mozilla/5.0...'
-        },
-        {
-            id: '2',
-            timestamp: new Date(Date.now() - 300000).toISOString(),
-            level: 'error',
-            message: 'Database connection timeout',
-            user_id: null,
-            ip_address: null,
-            user_agent: null
-        }
-    ];
-
-    res.json({
-        logs: mockLogs,
-        pagination: {
-            page: parseInt(page),
-            limit: parseInt(limit),
-            total: mockLogs.length,
-            pages: 1
-        }
-    });
-});
-
 // Get system health status
 const getSystemHealth = asyncHandler(async (req, res) => {
-    const healthStatus = {
+    const databaseUp = await testConnection();
+
+    res.status(databaseUp ? 200 : 503).json({
         timestamp: new Date().toISOString(),
-        status: 'healthy',
+        status: databaseUp ? 'healthy' : 'degraded',
         services: {
-            database: 'connected',
-            redis: 'connected',
-            email_service: 'connected',
-            ai_service: 'connected'
+            database: databaseUp ? 'connected' : 'unreachable',
+            ai: process.env.OPENAI_API_KEY ? 'configured' : 'not configured'
         },
         metrics: {
-            active_users: await User.query().where('is_active', true).resultSize(),
-            active_courses: await Course.query().where('is_active', true).resultSize(),
-            system_uptime: process.uptime(),
-            memory_usage: process.memoryUsage(),
-            cpu_usage: process.cpuUsage()
+            uptime_seconds: Math.round(process.uptime()),
+            memory_mb: Math.round(process.memoryUsage().rss / 1048576)
         }
-    };
-
-    res.json(healthStatus);
+    });
 });
 
 // Bulk operations
@@ -315,8 +269,22 @@ const bulkCreateUsers = asyncHandler(async (req, res) => {
         });
     }
 
-    // This would include validation and password hashing
-    const createdUsers = await User.query().insert(users);
+    if (users.some((user) => typeof user.password !== 'string' || user.password.length < 8)) {
+        return res.status(400).json({
+            error: 'Bad request',
+            message: 'Every user needs a password of at least 8 characters'
+        });
+    }
+
+    const rows = await Promise.all(users.map(async ({ password, email, first_name, last_name, student_id, role }) => ({
+        email,
+        first_name,
+        last_name,
+        student_id,
+        role,
+        password_hash: await hashPassword(password)
+    })));
+    const createdUsers = await User.query().insert(rows);
 
     res.status(201).json({
         message: `${createdUsers.length} users created successfully`,
@@ -330,7 +298,6 @@ module.exports = {
     getUser,
     updateUser,
     deleteUser,
-    getSystemLogs,
     getSystemHealth,
     bulkDeleteUsers,
     bulkCreateUsers
