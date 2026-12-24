@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in - UniMaster</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="web/tailwind.css">
+    <link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+    <main class="hero-bg min-h-screen flex items-center py-12">
+        <div class="hero-content w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div class="text-center lg:text-left">
+                <h1 class="text-5xl md:text-6xl font-bold text-white mb-6 font-display">Welcome to <span class="text-yellow-300">UniMaster</span></h1>
+                <p class="text-xl text-blue-100">Courses, quizzes and assignments in one place, with an AI teaching assistant beside you.</p>
+            </div>
+            <div id="auth-card" class="bg-white rounded-xl shadow-lg p-8"></div>
+        </div>
+    </main>
+    <script src="vendor/anime.min.js"></script>
+    <script type="module" src="web/login.js"></script>
+</body>
+</html>
