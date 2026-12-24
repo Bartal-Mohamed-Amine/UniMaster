@@ -1,0 +1,44 @@
+:root { --ink: #1c1330; --paper: #fff7fa; --card: #ffffff; --rose: #d81b72; --rose-soft: #ffd3e4; --line: #ecd6e0; --soft: #6b5a72; --good: #0f7a55; --bad: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --ink: #ffeef5; --paper: #1b0f22; --card: #2a1833; --rose: #ff6fab; --rose-soft: #55203c; --line: #47304f; --soft: #cbb3cf; --good: #5fdcab; --bad: #ff9a90; color-scheme: dark; } }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 Onest, system-ui, sans-serif; }
+h1, h2, h3 { font-family: "Dela Gothic One", Onest, sans-serif; font-weight: 400; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(28px, 5vw, 44px); } h2 { font-size: 22px; margin: 36px 0 14px; } h3 { font-size: 18px; }
+p { margin: 8px 0; } a { color: var(--rose); }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.brand { font: 20px "Dela Gothic One", sans-serif; text-decoration: none; color: var(--rose); }
+nav { display: flex; align-items: center; gap: 6px; } nav a, nav button { padding: 10px 12px; text-decoration: none; color: inherit; background: none; border: 0; }
+#demo { margin: 0; padding: 9px 20px; background: var(--rose-soft); font-size: 14px; text-align: center; }
+main { max-width: 980px; margin: auto; padding: 32px 20px 80px; }
+
+button, .button { font: 600 15px Onest, system-ui, sans-serif; min-height: 44px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
+.primary { background: var(--rose); border-color: transparent; color: #fff; } button:disabled { opacity: .45; cursor: default; }
+@media (prefers-color-scheme: dark) { .primary { color: #2b0718; } }
+.link { background: none; border: 0; color: var(--rose); } :focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
+input, select, textarea { width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.field { display: block; margin: 12px 0; } .field span { display: block; font-size: 14px; color: var(--soft); margin-bottom: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: end; } .row .field { flex: 1 1 130px; } .row button { margin-bottom: 12px; }
+.error { color: var(--bad); margin: 6px 0; } .error:empty { display: none; } .soft, .empty { color: var(--soft); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 14px 0; }
+.title { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .title h2 { margin: 36px 0 14px; } .title button, .title .button { margin-top: 22px; }
+
+.welcome { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; min-height: 70vh; } .pitch p { font-size: 19px; color: var(--soft); }
+.welcome .card { padding: 26px; } .welcome h2 { margin-top: 0; } .welcome .primary, .welcome .link { width: 100%; } .try { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 8px; } .try button { width: calc(50% - 4px); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0 0; } .stats div { background: var(--rose-soft); border-radius: 16px; padding: 16px 18px; }
+.stats dt { font-size: 14px; } .stats dd { margin: 2px 0 0; font: 34px "Dela Gothic One", sans-serif; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 14px; }
+.course { --c: hsl(calc(330 + var(--h) * 58) 68% 38%); display: block; padding: 20px; min-height: 170px; border-radius: 16px; background: var(--c); color: #fff; text-decoration: none; transition: transform .15s; } .course:hover { transform: translateY(-3px); }
+.course p { margin: 4px 0; font-size: 14px; } .course h3 { font-size: 21px; margin: 10px 0 14px; } .code { font-size: 14px; font-weight: 600; }
+.hero { background: var(--rose-soft); border-radius: 20px; padding: 28px; } .hero .primary { margin-top: 10px; } .back { display: inline-block; margin-bottom: 12px; }
+.list { list-style: none; padding: 0; margin: 0; } .list li { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); } .list li > span:first-child { flex: 1; } .list .button { flex: none; }
+.bar { flex: 0 1 180px; height: 10px; border-radius: 9px; background: linear-gradient(90deg, var(--rose) var(--p), var(--line) var(--p)); }
+.work { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; } blockquote { margin: 8px 0; padding: 10px 14px; background: var(--paper); border-radius: 10px; white-space: pre-wrap; } .grade b { font-size: 22px; }
+fieldset { border: 0; border-top: 1px solid var(--line); margin: 14px 0; padding: 6px 0; } .option { display: flex; gap: 10px; margin: 6px 0; } .option [type=radio] { width: 22px; flex: none; accent-color: var(--rose); }
+.play { max-width: 680px; margin: auto; } .progress { height: 8px; border-radius: 9px; background: var(--line); margin-bottom: 14px; } .progress span { display: block; height: 100%; border-radius: 9px; background: var(--rose); transition: width .25s; }
+.play h1 { font-size: clamp(22px, 4vw, 30px); margin: 22px 0; } .play .hero h1 { font-size: 60px; margin: 0; } .choices { display: grid; gap: 10px; margin-bottom: 10px; } .choices button { text-align: left; padding: 15px 18px; font-weight: 500; font-size: 16px; } .choices [aria-pressed=true] { border-color: var(--rose); background: var(--rose-soft); }
+#clock { font-size: 20px; font-variant-numeric: tabular-nums; } .hurry { color: var(--bad); }
+.review { list-style: none; padding: 0; } .review li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin: 10px 0; } .good p { color: var(--good); } .bad p:first-of-type { color: var(--bad); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 90px); background: var(--ink); color: var(--paper); padding: 12px 20px; border-radius: 12px; transition: transform .25s; } #toast.on { transform: translate(-50%, 0); }
+@media (max-width: 720px) { .welcome { grid-template-columns: 1fr; gap: 22px; min-height: 0; } .bar { display: none; } .stats { gap: 8px; } .stats div { padding: 12px; } .stats dd { font-size: 26px; } main { padding-top: 24px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
