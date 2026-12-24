@@ -163,7 +163,8 @@ const startQuizAttempt = asyncHandler(async (req, res) => {
         return res.json({
             message: 'Resuming existing attempt',
             attempt_id: existingAttempt.id,
-            start_time: existingAttempt.start_time
+            start_time: existingAttempt.start_time,
+            time_limit: quiz.time_limit
         });
     }
 
@@ -216,6 +217,11 @@ const submitQuizAnswers = asyncHandler(async (req, res) => {
         .findById(attempt.quiz_id)
         .withGraphFetched('questions');
 
+    // The server keeps the clock. A short grace period covers slow connections.
+    const GRACE_SECONDS = 15;
+    const elapsed = (Date.now() - new Date(attempt.start_time)) / 1000;
+    const late = quiz.time_limit !== null && elapsed > quiz.time_limit * 60 + GRACE_SECONDS;
+
     // Calculate score
     let totalScore = 0;
     let totalMarks = 0;
@@ -223,7 +229,7 @@ const submitQuizAnswers = asyncHandler(async (req, res) => {
 
     for (const question of quiz.questions) {
         const userAnswer = answers[question.id];
-        const isCorrect = question.validateAnswer(userAnswer);
+        const isCorrect = !late && question.validateAnswer(userAnswer);
         
         totalMarks += question.marks;
         
@@ -254,7 +260,8 @@ const submitQuizAnswers = asyncHandler(async (req, res) => {
     );
 
     res.json({
-        message: 'Quiz submitted successfully',
+        message: late ? 'Time was up: no answers were counted' : 'Quiz submitted successfully',
+        late,
         results: {
             score: totalScore,
             total_marks: totalMarks,
